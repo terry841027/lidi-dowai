@@ -6,15 +6,16 @@ export const GRID = 64; // 每張圖磚切成 64×64 格
 
 // OSM 標準樣式的底色。沒列到的顏色（文字、外框）視為雜訊。
 const PALETTE = [
-  [LAND, 'f2efe9', 'e0dfdf', 'f2dad9', 'ebdbe8', 'eeeeee', 'ffffe5', 'eef0d5', 'f5e9c6', 'ffd6d1'],
+  [LAND, 'f2efe9', 'e0dfdf', 'f2dad9', 'ebdbe8', 'ffffe5', 'eef0d5', 'f5e9c6', 'ffd6d1'],
   [BUILDING, 'd9d0c9', 'c4b6ab', 'd0c6bd'],
-  [ROAD, 'ffffff', 'dddde8', 'ededed'],
+  [ROAD, 'ffffff', 'dddde8'],
   [MAJOR, 'f7fabf', 'fcd6a4', 'f9b29c', 'e892a2'],
   [WATER, 'aad3df'],
   [GREEN, 'c8facc', 'cdebb0', 'add19e', 'def6c0', 'aae0cb', 'c8d7ab', 'aacbaf', '8dc56c', 'dffce2'],
 ].flatMap(([kind, ...list]) => list.map((h) => [kind, ...[0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16))]));
 
 const TOLERANCE = 15 ** 2;
+const EXACT = 5 ** 2; // 路面的白要很準，才不會把文字的半透明白邊當成路
 const known = new Uint8Array(1 << 18).fill(254); // 每色 6 位元的查表快取
 
 function classify(r, g, b) {
@@ -23,12 +24,12 @@ function classify(r, g, b) {
   let best = NONE, near = TOLERANCE;
   for (const [kind, pr, pg, pb] of PALETTE) {
     const d = (r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2;
-    if (d < near) { near = d; best = kind; }
+    if (d < near && (kind !== ROAD || d < EXACT)) { near = d; best = kind; }
   }
   return (known[key] = best);
 }
 
-/** 每格取多數決；雜訊太多的格子先留空，再由鄰居補滿。 */
+/** 每格取多數決，但路很細，占到五分之一就算路；雜訊太多的格子先留空，再由鄰居補滿。 */
 function vote(data) {
   const n = SRC / GRID, out = new Uint8Array(GRID * GRID);
   for (let y = 0; y < GRID; y++) {
@@ -42,13 +43,16 @@ function vote(data) {
           if (k === NONE) noise++; else count[k]++;
         }
       }
-      out[y * GRID + x] = noise > n * n * 0.4 ? NONE : count.indexOf(Math.max(...count));
+      const road = count[ROAD] + count[MAJOR];
+      out[y * GRID + x] = road >= n * n * 0.18 ? (count[MAJOR] >= count[ROAD] ? MAJOR : ROAD)
+        : noise > n * n * 0.4 ? NONE : count.indexOf(Math.max(...count));
     }
   }
   return out;
 }
 
-const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const isRoad = (k) => k === ROAD || k === MAJOR;
 
 function fill(cells) {
   for (let pass = 0; pass < GRID; pass++) {
@@ -74,7 +78,7 @@ function fill(cells) {
   }
 }
 
-/** 併掉零碎小塊（文字光暈、圖示），道路因為連成長條會留下。 */
+/** 併掉零碎小塊（文字、圖示）。路看長度不看面積，斜的細路也算相連。 */
 function mergeSpecks(cells, min) {
   const seen = new Uint8Array(cells.length);
   for (let s = 0; s < cells.length; s++) {
@@ -82,18 +86,25 @@ function mergeSpecks(cells, min) {
     const group = [s], edge = [0, 0, 0, 0, 0, 0];
     seen[s] = 1;
     let border = false;
+    const road = isRoad(cells[s]);
+    let x0 = GRID, x1 = 0, y0 = GRID, y1 = 0;
     for (let q = 0; q < group.length; q++) {
       const x = group[q] % GRID, y = (group[q] / GRID) | 0;
-      for (const [dx, dy] of AROUND) {
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      for (const [dx, dy] of road ? AROUND : AROUND.slice(0, 4)) {
         const nx = x + dx, ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) { border = true; continue; }
         const at = ny * GRID + nx;
-        if (cells[at] !== cells[s]) edge[cells[at]]++;
+        const same = road ? isRoad(cells[at]) : cells[at] === cells[s];
+        if (!same) edge[cells[at]]++;
         else if (!seen[at]) { seen[at] = 1; group.push(at); }
       }
     }
     // 貼著圖磚邊緣的可能只是一條路的一角，門檻放低。
-    if (group.length >= (border ? min / 3 : min) || !Math.max(...edge)) continue;
+    const size = road ? Math.max(x1 - x0, y1 - y0) * 2 : group.length;
+    // 完全被建築包住的小空地，其實是門牌或店名留下的痕跡。
+    const label = cells[s] === LAND && !border && group.length < 160 && edge.every((n, k) => k === BUILDING || !n);
+    if ((size >= (border ? min / 3 : min) && !label) || !Math.max(...edge)) continue;
     const to = edge.indexOf(Math.max(...edge));
     for (const at of group) cells[at] = to;
   }

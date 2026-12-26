@@ -48,7 +48,7 @@ const pixel = {
   northRim: 28,
   smooth: false,
   // 陸地、建築、道路、幹道、水域、綠地
-  map: ['#0f4f3e', '#0b3f35', '#37a062', '#7cc957', '#1f6f96', '#1a6d45'],
+  map: ['#0f4f3e', '#0b3f35', '#4fbf74', '#b4ea78', '#1f6f96', '#17633f'],
   text: { ink: '#fff', edge: '#06281f', gap: 32 },
 
   grid(g, R, cells) {
@@ -201,7 +201,7 @@ const ninja = {
   rim: 40,
   northRim: 22,
   smooth: true,
-  map: ['#f4ead3', '#e2d3b3', '#aaa092', '#7d7368', '#b3c7cb', '#d3d8b2'],
+  map: ['#f4ead3', '#e2d3b3', '#978c7d', '#6a6056', '#b3c7cb', '#d3d8b2'],
   text: { ink: INK, edge: '#f7efdc', gap: 27 },
 
   grid(g, R, cells) {

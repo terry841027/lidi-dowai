@@ -13,8 +13,8 @@ html, body { background: #ff942a; color: var(--ink); }
 .gold::before { content: attr(data-t); position: absolute; inset: 0; z-index: -1; color: #24305c; -webkit-text-stroke: .2em #24305c; text-shadow: 0 .09em 0 #24305c; }
 .gold span { background: linear-gradient(#fff6a8 18%, #ffd23c 48%, #ff8a1f 86%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-#status::before { background-image: url(assets/heart-off.svg?v=815a31b4); }
-[data-link=on] #status::before { background-image: url(assets/heart.svg?v=815a31b4); animation: beat 1.2s steps(1) infinite; }
+#status::before { background-image: url(assets/heart-off.svg?v=1bc22908); }
+[data-link=on] #status::before { background-image: url(assets/heart.svg?v=1bc22908); animation: beat 1.2s steps(1) infinite; }
 @keyframes beat { 50% { transform: scale(.86); } }
 
 /* 機身是 120×143 的像素圖，螢幕圓心在 (60, 77) */
@@ -28,11 +28,11 @@ html, body { background: #ff942a; color: var(--ink); }
 .device::after { /* 星光 */
   inset: 0 -8px;
   background:
-    url(assets/spark.svg?v=815a31b4) 6% 14% / 27px, url(assets/spark.svg?v=815a31b4) 95% 13% / 33px, url(assets/spark.svg?v=815a31b4) 1% 26% / 15px,
-    url(assets/spark.svg?v=815a31b4) 99% 25% / 15px, url(assets/spark.svg?v=815a31b4) 6% 96% / 33px, url(assets/spark.svg?v=815a31b4) 96% 93% / 21px, url(assets/spark.svg?v=815a31b4) 1% 87% / 15px;
+    url(assets/spark.svg?v=1bc22908) 6% 14% / 27px, url(assets/spark.svg?v=1bc22908) 95% 13% / 33px, url(assets/spark.svg?v=1bc22908) 1% 26% / 15px,
+    url(assets/spark.svg?v=1bc22908) 99% 25% / 15px, url(assets/spark.svg?v=1bc22908) 6% 96% / 33px, url(assets/spark.svg?v=1bc22908) 96% 93% / 21px, url(assets/spark.svg?v=1bc22908) 1% 87% / 15px;
   background-repeat: no-repeat;
 }
-.case { background-image: url(assets/case.png?v=815a31b4); image-rendering: pixelated; }
+.case { background-image: url(assets/case.png?v=1bc22908); image-rendering: pixelated; }
 .screen { left: 7%; width: 86%; top: calc((17 + 120 * .07) / 143 * 100%); background: radial-gradient(circle at 50% 42%, #14694a, #0c4a3a 60%, #07332d); }
 .screen::after { /* 掃描線與玻璃反光 */
   background:
@@ -67,7 +67,7 @@ output.lcd::after { content: ""; position: absolute; z-index: -1; inset: 9px 9px
 [aria-checked=true] i { background: #1c2b4f; }
 [aria-checked=true] i::after { background: #ff7fb0; box-shadow: inset 0 3px #ffc4dc, inset 0 -4px #d64f86; }
 #roads[aria-checked=true] i::after { background: #4cbcf7; box-shadow: inset 0 3px #b6e8ff, inset 0 -4px #2384dc; }
-.team::before { background-image: url(assets/mini.svg?v=815a31b4); }
+.team::before { background-image: url(assets/mini.svg?v=1bc22908); }
 #crew svg { fill: #e0335c; }
 #crew [aria-pressed=true] svg { fill: #ffe14a; }
 #invite { color: #7a3b06; background: linear-gradient(#a8590f 0 calc(100% - 9px), #2a66b8 0); padding-bottom: 14px; }
