@@ -25,3 +25,7 @@
 - `js/skin.js`、`pixel.css`、`ninja.css`：風格切換與樣式
 
 字型為 Noto Sans TC 與 Yuji Boku 的子集，授權見 `assets/*-OFL.txt`。`assets/title.woff2` 只含介面用到的字，新增文案時要重新製作，否則會改用系統字型。
+
+## 發布
+
+改完檔案後先執行 `python3 tools/stamp.py` 再提交，避免手機把新舊檔案混用。

@@ -1,6 +1,6 @@
 /* 共用版面。顏色與材質在 pixel.css、ninja.css。 */
-@font-face { font-family: "Noto Sub"; src: url(assets/title.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
-@font-face { font-family: "Brush Sub"; src: url(assets/brush.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Noto Sub"; src: url(assets/title.woff2?v=815a31b4) format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Brush Sub"; src: url(assets/brush.woff2?v=815a31b4) format("woff2"); font-weight: 400 900; font-display: swap; }
 
 :root { color-scheme: light; --ui: "Noto Sub", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; --bar: calc(62px + env(safe-area-inset-bottom)); }
 * { box-sizing: border-box; min-width: 0; }
@@ -82,8 +82,8 @@ footer a { color: inherit; }
 }
 #skins button { flex: 1; max-width: 252px; min-height: 0; padding: 0 12px; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 #skins button::after { content: ""; width: 22px; height: 22px; order: -1; background: center / contain no-repeat; }
-#skins [data-skin=pixel]::after { background-image: url(assets/spark.svg); }
-#skins [data-skin=ninja]::after { background-image: url(assets/ninja/kunai.webp); }
+#skins [data-skin=pixel]::after { background-image: url(assets/spark.svg?v=815a31b4); }
+#skins [data-skin=ninja]::after { background-image: url(assets/ninja/kunai.webp?v=815a31b4); }
 
 /* 進門畫面：標題放大，整體置中 */
 [data-stage=door] main { display: flex; flex-direction: column; justify-content: center; gap: 14px; }

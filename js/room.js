@@ -1,6 +1,6 @@
 // 結界（房間）：金鑰只存在網址 # 後面，瀏覽器不會把它送給任何伺服器。
 // 中繼站只看得到由金鑰推導出的主題名稱和 AES-GCM 密文。
-import { Relay } from './mqtt.js';
+import { Relay } from './mqtt.js?v=815a31b4';
 
 const RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 

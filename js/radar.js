@@ -1,7 +1,7 @@
-import { vector } from './geo.js';
-import { STALE_MS } from './room.js';
-import { SKINS } from './skins.js';
-import { toBlocks, paint } from './blocks.js';
+import { vector } from './geo.js?v=815a31b4';
+import { STALE_MS } from './room.js?v=815a31b4';
+import { SKINS } from './skins.js?v=815a31b4';
+import { toBlocks, paint } from './blocks.js?v=815a31b4';
 
 const CELLS = 5; // 從圓心到邊緣的格數
 const STEPS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 500000, 4000000];
