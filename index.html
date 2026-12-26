@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>哩底叨位</title>
+<meta name="description" content="打開雷達，感應同伴的方位。不用註冊，關掉就停止定位。">
+<meta property="og:title" content="哩底叨位｜有人正在召喚你">
+<meta property="og:description" content="打開雷達，感應同伴的方位。不用註冊，關掉就停止定位。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://tile.openstreetmap.org; connect-src wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#f58220">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preload" href="assets/title.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="gate">
+<main>
+  <header>
+    <h1>哩底叨位</h1>
+    <p id="status" role="status">氣息感應裝置，待命中</p>
+  </header>
+
+  <section class="device" aria-label="雷達">
+    <button id="knob" type="button" aria-label="切換雷達範圍" disabled></button>
+    <div class="case">
+      <div class="screen">
+        <canvas id="map" aria-hidden="true"></canvas>
+        <canvas id="radar" role="img" aria-label="同伴方位雷達，詳細方位請看下方名單"></canvas>
+
+        <form id="gate" class="panel" autocomplete="off">
+          <label for="name">報上名來</label>
+          <input id="name" name="nickname" maxlength="24" placeholder="你的稱號" enterkeyhint="go" autocomplete="nickname">
+          <button class="main" id="enter">創造結界</button>
+        </form>
+
+        <div id="ask" class="panel" role="group" aria-labelledby="ask-t">
+          <h2 id="ask-t">解放座標之力？</h2>
+          <p>同伴會看到你的即時位置。<br>關掉或離開網頁就停止。</p>
+          <div class="pair">
+            <button class="main" id="yes" type="button">分享定位</button>
+            <button id="no" type="button">先不要</button>
+          </div>
+        </div>
+
+        <div id="note" class="panel">
+          <h2 id="note-t"></h2>
+          <p id="note-p"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="deck" aria-label="控制台">
+    <p id="lock" hidden></p>
+    <div class="range">
+      <button id="near" type="button" aria-label="縮小範圍">−</button>
+      <output id="cell"></output>
+      <button id="far" type="button" aria-label="放大範圍">＋</button>
+      <button id="auto" type="button" aria-pressed="true">自動</button>
+    </div>
+    <div class="switches">
+      <button id="share" type="button" role="switch" aria-checked="false"><span>分享定位</span><i></i></button>
+      <button id="roads" type="button" role="switch" aria-checked="false"><span>顯示道路</span><i></i></button>
+    </div>
+    <h2>結界中的同伴</h2>
+    <ul id="crew"></ul>
+    <p id="alone">還沒感應到任何人。把連結傳給朋友，對方打開就會出現在雷達上。</p>
+    <button class="main" id="invite" type="button">召喚同伴</button>
+    <button id="fresh" type="button">離開並另開新結界</button>
+  </section>
+
+  <footer>
+    <p id="attr" hidden>道路資料 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 貢獻者</a></p>
+    <p>位置加密傳送，不會存檔。有連結的人都能加入，請只傳給信任的人。</p>
+  </footer>
+</main>
+<div id="toast" role="alert"></div>
+<noscript>這個裝置需要開啟 JavaScript 才能啟動。</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
