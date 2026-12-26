@@ -20,5 +20,8 @@
 - `js/mqtt.js`：中繼站連線
 - `js/geo.js`：定位、指南針、方位計算
 - `js/radar.js`：雷達與道路繪製
+- `js/skins.js`：像素、忍者兩種風格的雷達畫法
+- `js/blocks.js`：把地圖圖磚簡化成純色塊
+- `js/skin.js`、`pixel.css`、`ninja.css`：風格切換與樣式
 
-標題字型為 Dela Gothic One 的子集，授權見 `assets/title-font-OFL.txt`。`assets/title.woff2` 只含目前用到的字，改標題或按鈕文案時要重新製作。
+字型為 Noto Sans TC 與 Yuji Boku 的子集，授權見 `assets/*-OFL.txt`。`assets/title.woff2` 只含介面用到的字，新增文案時要重新製作，否則會改用系統字型。

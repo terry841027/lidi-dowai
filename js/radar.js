@@ -1,10 +1,11 @@
 import { vector } from './geo.js';
 import { STALE_MS } from './room.js';
+import { SKINS } from './skins.js';
+import { toBlocks, paint } from './blocks.js';
 
 const CELLS = 5; // 從圓心到邊緣的格數
 const STEPS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 500000, 4000000];
 const TILE = 'https://tile.openstreetmap.org';
-const SWEEP_MS = 2600;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const turn = (from, to) => ((to - from + 540) % 360) - 180;
@@ -12,6 +13,7 @@ const turn = (from, to) => ((to - from + 540) % 360) - 180;
 export class Radar {
   constructor(canvas, map) {
     this.cv = canvas;
+    this.skin = SKINS.pixel;
     this.map = map;
     this.step = 3;
     this.auto = true;
@@ -28,6 +30,8 @@ export class Radar {
     this.resize();
     requestAnimationFrame((t) => this.frame(t));
   }
+
+  setSkin(name) { this.skin = SKINS[name] ?? SKINS.pixel; }
 
   get cellMeters() { return STEPS[this.step]; }
 
@@ -75,75 +79,30 @@ export class Radar {
     g.clearRect(0, 0, S, S);
     this.drawMap(R);
     g.save();
+    g.beginPath(); g.arc(R, R, R, 0, 7); g.clip();
     g.translate(R, R);
-    this.grid(g, R);
-    const sweep = calm.matches ? null : ((now % SWEEP_MS) / SWEEP_MS) * Math.PI * 2;
-    if (sweep !== null) this.beam(g, R, sweep);
+    const still = calm.matches;
+    const phase = still ? null : (now % this.skin.period) / this.skin.period;
+    this.skin.grid(g, R, CELLS);
+    if (phase !== null) this.skin.scan(g, R, phase);
     this.north(g, R);
     if (this.me) {
-      this.dots(g, R, sweep, now);
-      g.fillStyle = '#e8321e';
-      g.strokeStyle = '#fff6d8';
-      g.lineWidth = 2;
-      g.beginPath();
-      g.moveTo(0, -12); g.lineTo(9, 9); g.lineTo(-9, 9);
-      g.closePath();
-      g.fill(); g.stroke();
+      this.dots(g, R, phase, still ? 0 : now);
+      this.skin.me(g);
     }
     g.restore();
-  }
-
-  grid(g, R) {
-    const c = R / CELLS;
-    g.lineWidth = 1.25;
-    g.strokeStyle = this.roads ? 'rgba(3,48,30,.42)' : 'rgba(3,48,30,.62)';
-    g.beginPath();
-    for (let i = -CELLS; i <= CELLS; i++) {
-      g.moveTo(i * c, -R); g.lineTo(i * c, R);
-      g.moveTo(-R, i * c); g.lineTo(R, i * c);
-    }
-    g.stroke();
-  }
-
-  beam(g, R, at) {
-    const n = 26, span = 1.15;
-    if (g.createConicGradient) {
-      const c = g.createConicGradient(at - Math.PI / 2 - span, 0, 0);
-      const end = span / (Math.PI * 2);
-      c.addColorStop(0, 'rgba(222,255,160,0)');
-      c.addColorStop(end * 0.6, 'rgba(222,255,160,.12)');
-      c.addColorStop(end, 'rgba(222,255,160,.42)');
-      c.addColorStop(end + 0.0001, 'rgba(222,255,160,0)');
-      g.fillStyle = c;
-      g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill();
-      return;
-    }
-    for (let i = 0; i < n; i++) {
-      const a = at - Math.PI / 2 - (i / n) * span;
-      g.fillStyle = `rgba(222,255,160,${0.3 * (1 - i / n) ** 2})`;
-      g.beginPath();
-      g.moveTo(0, 0);
-      g.arc(0, 0, R, a - span / n - 0.004, a);
-      g.fill();
-    }
   }
 
   north(g, R) {
-    const a = -this.heading * Math.PI / 180;
+    const a = this.heading * Math.PI / 180;
     g.save();
-    g.rotate(a);
-    g.translate(0, -R + 20);
-    g.rotate(-a);
-    g.fillStyle = '#03301e';
-    g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fill();
-    g.fillStyle = '#fff6d8';
-    g.font = '700 13px system-ui, sans-serif';
+    g.translate(-Math.sin(a) * (R - this.skin.northRim), -Math.cos(a) * (R - this.skin.northRim));
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('北', 0, 1);
+    this.skin.north(g);
     g.restore();
   }
 
-  dots(g, R, sweep, now) {
+  dots(g, R, phase, now) {
     const live = new Set();
     const labels = [];
     for (const p of this.peers) {
@@ -152,40 +111,22 @@ export class Radar {
       const v = vector(this.me, p.pos);
       const b = v.bearing * Math.PI / 180;
       const e = Math.sin(b) * v.dist, n = Math.cos(b) * v.dist;
-      const s = this.shown.get(p.id) ?? { e, n };
+      const s = this.shown.get(p.id) ?? { e, n, seed: Math.random() * 6 };
       s.e += (e - s.e) * 0.1; s.n += (n - s.n) * 0.1;
       this.shown.set(p.id, s);
       const ang = Math.atan2(s.e, s.n) - this.heading * Math.PI / 180;
-      const r = Math.hypot(s.e, s.n) / (this.cell * CELLS) * R;
-      const edge = R - 22;
-      const out = r > edge;
-      const rr = Math.min(r, edge);
+      const far = Math.hypot(s.e, s.n) / (this.cell * CELLS);
+      const edge = 1 - this.skin.rim / R;
+      const rr = Math.min(far, edge) * R;
       const x = Math.sin(ang) * rr, y = -Math.cos(ang) * rr;
       const stale = Date.now() - p.seen > STALE_MS;
-      let glow = 0.5;
-      if (sweep !== null) {
-        const since = ((sweep - ang) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-        glow = 0.35 + 0.65 * Math.exp(-since * 0.8);
-      }
+      const glow = phase === null ? 0.4 : this.skin.glow(phase, ang, rr / R);
       g.save();
       g.globalAlpha = stale ? 0.45 : 1;
       g.translate(x, y);
-      g.fillStyle = `rgba(255,226,61,${0.4 * glow})`;
-      g.beginPath(); g.arc(0, 0, 12 + 10 * glow, 0, 7); g.fill();
-      g.fillStyle = '#ffd91f';
-      g.strokeStyle = '#5a3500';
-      g.lineWidth = 2;
-      g.beginPath();
-      if (out) {
-        g.rotate(ang);
-        g.moveTo(0, -13); g.lineTo(10, 7); g.lineTo(-10, 7); g.closePath();
-        g.fill(); g.stroke();
-        g.rotate(-ang);
-      } else {
-        g.arc(0, 0, 8.5, 0, 7);
-        g.fill(); g.stroke();
-      }
-      if (p.id === this.target) this.reticle(g, now);
+      if (far > edge) this.skin.far(g, ang, glow, now, s.seed);
+      else this.skin.friend(g, glow, now, s.seed);
+      if (p.id === this.target) this.skin.reticle(g, now);
       g.restore();
       labels.push({ name: p.name, x, y, stale });
     }
@@ -194,27 +135,16 @@ export class Radar {
     for (const id of this.shown.keys()) if (!live.has(id)) this.shown.delete(id);
   }
 
-  reticle(g, now) {
-    g.save();
-    g.rotate(calm.matches ? 0 : now / 900);
-    g.strokeStyle = '#e8321e';
-    g.lineWidth = 3;
-    for (let i = 0; i < 4; i++) {
-      g.beginPath();
-      g.arc(0, 0, 19, i * Math.PI / 2 + 0.25, (i + 1) * Math.PI / 2 - 0.25);
-      g.stroke();
-    }
-    g.restore();
-  }
-
   /** 名字優先放在光點下方，撞到別的名字就換位置。 */
   label(g, { name, x, y, stale }, R, taken) {
-    g.font = '700 14px system-ui, sans-serif';
+    g.font = '800 15px system-ui, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const w = g.measureText(name).width / 2 + 4;
-    const spots = (y > R * 0.55 ? [-28, -46, 28] : [28, -28, 46, -46, 64, -64]).map((dy) => {
+    const { ink, edge, gap } = this.skin.text;
+    const up = gap + 10; // 火焰往上竄，名字放上面時要離遠一點
+    const spots = (y > R * 0.55 ? [-up, -up - 18, gap] : [gap, -up, gap + 18, -up - 18, gap + 36]).map((dy) => {
       const ty = y + dy;
-      const room = Math.max(0, Math.sqrt(Math.max(0, (R - 6) ** 2 - ty ** 2)) - w);
+      const room = Math.max(0, Math.sqrt(Math.max(0, (R - 14) ** 2 - ty ** 2)) - w);
       return { tx: Math.max(-room, Math.min(room, x)), ty };
     });
     const free = (s) => taken.every((t) => Math.abs(t.tx - s.tx) > t.w + w || Math.abs(t.ty - s.ty) > 17);
@@ -223,9 +153,9 @@ export class Radar {
     g.globalAlpha = stale ? 0.6 : 1;
     g.lineWidth = 4;
     g.lineJoin = 'round';
-    g.strokeStyle = '#03301e';
+    g.strokeStyle = edge;
     g.strokeText(name, tx, ty);
-    g.fillStyle = '#fff6d8';
+    g.fillStyle = ink;
     g.fillText(name, tx, ty);
     g.globalAlpha = 1;
   }
@@ -236,8 +166,10 @@ export class Radar {
     if (t) this.tiles.delete(key);
     else {
       t = new Image();
+      t.crossOrigin = 'anonymous'; // 需要讀像素才能簡化成色塊
       t.referrerPolicy = 'strict-origin-when-cross-origin';
-      t.onerror = () => { t.bad = true; this.onMapError?.(); };
+      t.onload = () => { try { t.cells = toBlocks(t); } catch { this.onMapError?.(); } };
+      t.onerror = () => this.onMapError?.();
       t.src = `${TILE}/${key}.png`;
     }
     this.tiles.set(key, t);
@@ -261,13 +193,18 @@ export class Radar {
     const cy = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n;
     const reach = Math.min(R / px, 4);
     g.save();
+    // 圓形直接在畫布裡裁好：iPhone 的 Safari 不會替加了濾鏡的畫布裁圓角。
+    g.beginPath(); g.arc(R, R, R, 0, 7); g.clip();
+    g.imageSmoothingEnabled = this.skin.smooth;
     g.translate(R, R);
     g.rotate(-this.heading * Math.PI / 180);
     for (let y = Math.floor(cy - reach); y <= Math.floor(cy + reach); y++) {
       if (y < 0 || y >= n) continue;
       for (let x = Math.floor(cx - reach); x <= Math.floor(cx + reach); x++) {
         const t = this.tile(z, ((x % n) + n) % n, y);
-        if (t.complete && t.naturalWidth) g.drawImage(t, (x - cx) * px, (y - cy) * px, px + 0.6, px + 0.6);
+        if (!t.cells) continue;
+        if (t.skin !== this.skin) { t.skin = this.skin; t.art = paint(t.cells, this.skin.map); }
+        g.drawImage(t.art, (x - cx) * px, (y - cy) * px, px + 0.6, px + 0.6);
       }
     }
     g.restore();

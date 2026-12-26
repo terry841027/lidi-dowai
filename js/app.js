@@ -34,6 +34,25 @@ const store = {
 };
 const text = (el, v) => { if (el.textContent !== v) el.textContent = v; };
 
+// ── 風格 ──
+const NINJA_ART = ['seal', 'title', 'stamp', 'kunai', 'box', 'gauge', 'plank', 'gold', 'scroll', 'stroke'];
+function pickSkin(name) {
+  window.setSkin(name);
+  const now = document.documentElement.dataset.skin;
+  radar.setSkin(now);
+  for (const b of $('skins').children) b.setAttribute('aria-pressed', b.dataset.skin === now);
+  render();
+}
+$('skins').addEventListener('click', (e) => {
+  const name = e.target.closest('button')?.dataset.skin;
+  if (name) pickSkin(name);
+});
+// 先把另一套圖抓好，切換時才不會等。
+window.addEventListener('load', () => {
+  for (const n of NINJA_ART) new Image().src = `assets/ninja/${n}.webp`;
+  document.fonts.load('800 16px "Brush Sub"', '北').catch(() => {});
+});
+
 // ── 進門 ──
 body.dataset.stage = 'door';
 $('name').value = cleanName(store.get());
@@ -198,7 +217,7 @@ $('fresh').addEventListener('click', () => {
 // ── 畫面 ──
 function show(view, title, detail) {
   body.dataset.view = view;
-  if (title) { text($('note-t'), title); text($('note-p'), detail); }
+  if (title) { $('note-t').dataset.t = title; text($('note-t').firstChild, title); text($('note-p'), detail); }
 }
 
 function toggleTarget(id) {
@@ -209,7 +228,7 @@ function toggleTarget(id) {
 const rows = new Map();
 function row(id) {
   const li = document.createElement('li');
-  li.innerHTML = '<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 21 12 16.5 4 21Z"/></svg><span><b></b><small></small></span><em></em></button>';
+  li.innerHTML = '<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 21 22 12 17 3 22Z"/></svg><span><b></b><small></small></span><em></em></button>';
   const btn = li.firstChild;
   btn.addEventListener('click', () => toggleTarget(id));
   return { li, btn, svg: btn.querySelector('svg'), name: btn.querySelector('b'), sub: btn.querySelector('small'), dist: btn.querySelector('em') };
@@ -245,12 +264,13 @@ function render() {
 
   text($('status'), full ? '無法進入' : !room.online ? '連線中…'
     : peers.length ? `感應到 ${peers.length} 位同伴` : '結界已展開');
+  body.dataset.link = room.online ? 'on' : 'off';
   $('share').setAttribute('aria-checked', sharing);
   $('share').disabled = full;
   $('roads').setAttribute('aria-checked', radar.roads);
   $('auto').setAttribute('aria-pressed', radar.auto);
   $('attr').hidden = !radar.roads;
-  text($('cell'), `每格 ${formatDistance(radar.cellMeters)}`);
+  text($('cell'), `${radar.skin.unit} ${formatDistance(radar.cellMeters)}`);
   $('alone').hidden = full || peers.length > 0;
 
   for (const [id, r] of rows) if (!room.peers.has(id)) { r.li.remove(); rows.delete(id); }
@@ -271,6 +291,8 @@ function render() {
   $('lock').hidden = !d?.where;
   if (d?.where) text($('lock'), `鎖定 ${t.name}：${d.where}`);
 }
+
+pickSkin(document.documentElement.dataset.skin);
 
 setInterval(() => {
   if (!room || document.hidden) return;
