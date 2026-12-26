@@ -1,7 +1,7 @@
-import { vector } from './geo.js?v=1bc22908';
-import { STALE_MS } from './room.js?v=1bc22908';
-import { SKINS } from './skins.js?v=1bc22908';
-import { toBlocks, paint } from './blocks.js?v=1bc22908';
+import { vector } from './geo.js?v=d3dc8772';
+import { STALE_MS } from './room.js?v=d3dc8772';
+import { SKINS } from './skins.js?v=d3dc8772';
+import { toBlocks, paint } from './blocks.js?v=d3dc8772';
 
 const CELLS = 5; // 從圓心到邊緣的格數
 const STEPS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 500000, 4000000];
@@ -173,7 +173,7 @@ export class Radar {
       t.src = `${TILE}/${key}.png`;
     }
     this.tiles.set(key, t);
-    if (this.tiles.size > 160) this.tiles.delete(this.tiles.keys().next().value);
+    if (this.tiles.size > 48) this.tiles.delete(this.tiles.keys().next().value);
     return t;
   }
 
@@ -195,7 +195,9 @@ export class Radar {
     g.save();
     // 圓形直接在畫布裡裁好：iPhone 的 Safari 不會替加了濾鏡的畫布裁圓角。
     g.beginPath(); g.arc(R, R, R, 0, 7); g.clip();
-    g.imageSmoothingEnabled = this.skin.smooth;
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    let budget = 1; // 每個畫面最多上色一張，避免動畫卡頓
     g.translate(R, R);
     g.rotate(-this.heading * Math.PI / 180);
     for (let y = Math.floor(cy - reach); y <= Math.floor(cy + reach); y++) {
@@ -203,7 +205,11 @@ export class Radar {
       for (let x = Math.floor(cx - reach); x <= Math.floor(cx + reach); x++) {
         const t = this.tile(z, ((x % n) + n) % n, y);
         if (!t.cells) continue;
-        if (t.skin !== this.skin) { t.skin = this.skin; t.art = paint(t.cells, this.skin.map); }
+        if (t.skin !== this.skin) {
+          if (!budget--) { budget = 0; continue; }
+          t.skin = this.skin;
+          t.art = paint(t.cells, this.skin.map);
+        }
         g.drawImage(t.art, (x - cx) * px, (y - cy) * px, px + 0.6, px + 0.6);
       }
     }

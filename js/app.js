@@ -1,6 +1,6 @@
-import { Room, newSecret, validSecret, cleanName, MAX_MEMBERS, STALE_MS } from './room.js?v=1bc22908';
-import { Compass, Locator, vector, formatDistance, sideOf, compassOf } from './geo.js?v=1bc22908';
-import { Radar } from './radar.js?v=1bc22908';
+import { Room, newSecret, validSecret, cleanName, MAX_MEMBERS, STALE_MS } from './room.js?v=d3dc8772';
+import { Compass, Locator, vector, formatDistance, sideOf, compassOf } from './geo.js?v=d3dc8772';
+import { Radar } from './radar.js?v=d3dc8772';
 
 const $ = (id) => document.getElementById(id);
 const body = document.body;
@@ -49,7 +49,7 @@ $('skins').addEventListener('click', (e) => {
 });
 // 先把另一套圖抓好，切換時才不會等。
 window.addEventListener('load', () => {
-  for (const n of NINJA_ART) new Image().src = `assets/ninja/${n}.webp?v=1bc22908`;
+  for (const n of NINJA_ART) new Image().src = `assets/ninja/${n}.webp?v=d3dc8772`;
   document.fonts.load('800 16px "Brush Sub"', '北').catch(() => {});
 });
 

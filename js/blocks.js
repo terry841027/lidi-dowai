@@ -2,7 +2,8 @@
 export const LAND = 0, BUILDING = 1, ROAD = 2, MAJOR = 3, WATER = 4, GREEN = 5;
 const NONE = 255;
 const SRC = 256;
-export const GRID = 64; // 每張圖磚切成 64×64 格
+export const GRID = 128; // 每張圖磚切成 128×128 格
+const UP = 4; // 上色時放大的倍數，邊緣在這裡磨平
 
 // OSM 標準樣式的底色。沒列到的顏色（文字、外框）視為雜訊。
 const PALETTE = [
@@ -29,7 +30,7 @@ function classify(r, g, b) {
   return (known[key] = best);
 }
 
-/** 每格取多數決，但路很細，占到五分之一就算路；雜訊太多的格子先留空，再由鄰居補滿。 */
+/** 每格取多數決，但路很細，占到四分之一就算路；雜訊太多的格子先留空，再由鄰居補滿。 */
 function vote(data) {
   const n = SRC / GRID, out = new Uint8Array(GRID * GRID);
   for (let y = 0; y < GRID; y++) {
@@ -44,7 +45,7 @@ function vote(data) {
         }
       }
       const road = count[ROAD] + count[MAJOR];
-      out[y * GRID + x] = road >= n * n * 0.18 ? (count[MAJOR] >= count[ROAD] ? MAJOR : ROAD)
+      out[y * GRID + x] = road >= n * n * 0.25 ? (count[MAJOR] >= count[ROAD] ? MAJOR : ROAD)
         : noise > n * n * 0.4 ? NONE : count.indexOf(Math.max(...count));
     }
   }
@@ -101,9 +102,9 @@ function mergeSpecks(cells, min) {
       }
     }
     // 貼著圖磚邊緣的可能只是一條路的一角，門檻放低。
-    const size = road ? Math.max(x1 - x0, y1 - y0) * 2 : group.length;
+    const size = road ? Math.max(x1 - x0, y1 - y0) * 4 : group.length;
     // 完全被建築包住的小空地，其實是門牌或店名留下的痕跡。
-    const label = cells[s] === LAND && !border && group.length < 160 && edge.every((n, k) => k === BUILDING || !n);
+    const label = cells[s] === LAND && !border && group.length < 640 && edge.every((n, k) => k === BUILDING || !n);
     if ((size >= (border ? min / 3 : min) && !label) || !Math.max(...edge)) continue;
     const to = edge.indexOf(Math.max(...edge));
     for (const at of group) cells[at] = to;
@@ -118,24 +119,57 @@ export function toBlocks(img) {
   ctx.drawImage(img, 0, 0, SRC, SRC);
   const cells = vote(ctx.getImageData(0, 0, SRC, SRC).data);
   fill(cells);
-  mergeSpecks(cells, 24);
+  mergeSpecks(cells, 96);
   return cells;
 }
 
-/** 用一組顏色（依上面分類順序）把色塊畫成小圖。 */
+const KERNEL = [0.11, 0.24, 0.3, 0.24, 0.11];
+
+/** 某一類的分布，水平垂直各模糊一次。 */
+function soften(cells, kind) {
+  let from = Float32Array.from(cells, (k) => (k === kind ? 1 : 0));
+  for (const step of [1, GRID]) {
+    const to = new Float32Array(from.length);
+    for (let i = 0; i < from.length; i++) {
+      const at = step === 1 ? i % GRID : (i / GRID) | 0;
+      let sum = 0;
+      for (let d = -2; d <= 2; d++) {
+        const p = Math.max(0, Math.min(GRID - 1, at + d));
+        sum += from[i + (p - at) * step] * KERNEL[d + 2];
+      }
+      to[i] = sum;
+    }
+    from = to;
+  }
+  return from;
+}
+
+/** 用一組顏色（依上面分類順序）上色。放大後每點取最濃的一類，鋸齒就會變成平滑的邊。 */
 export function paint(cells, colors) {
+  const size = GRID * UP;
+  const best = new Float32Array(size * size), kinds = new Uint8Array(size * size);
+  for (const kind of new Set(cells)) {
+    const soft = soften(cells, kind);
+    const gain = isRoad(kind) ? 1.35 : 1; // 細路模糊後會變淡，補回來才不會斷
+    for (let y = 0; y < size; y++) {
+      const fy = Math.max(0, Math.min(GRID - 1, (y + 0.5) / UP - 0.5));
+      const y0 = fy | 0, ty = fy - y0, a = y0 * GRID, b = Math.min(GRID - 1, y0 + 1) * GRID;
+      for (let x = 0; x < size; x++) {
+        const fx = Math.max(0, Math.min(GRID - 1, (x + 0.5) / UP - 0.5));
+        const x0 = fx | 0, tx = fx - x0, x1 = Math.min(GRID - 1, x0 + 1);
+        const v = gain * ((soft[a + x0] * (1 - tx) + soft[a + x1] * tx) * (1 - ty) + (soft[b + x0] * (1 - tx) + soft[b + x1] * tx) * ty);
+        const at = y * size + x;
+        if (v > best[at]) { best[at] = v; kinds[at] = kind; }
+      }
+    }
+  }
   const cv = document.createElement('canvas');
-  cv.width = cv.height = GRID;
+  cv.width = cv.height = size;
   const g = cv.getContext('2d');
-  const im = g.createImageData(GRID, GRID);
-  const rgb = colors.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
-  cells.forEach((k, i) => im.data.set([...rgb[k], 255], i * 4));
+  const im = g.createImageData(size, size);
+  const rgba = colors.map((h) => parseInt(`ff${h.slice(5, 7)}${h.slice(3, 5)}${h.slice(1, 3)}`, 16));
+  const px = new Uint32Array(im.data.buffer);
+  for (let i = 0; i < px.length; i++) px[i] = rgba[kinds[i]];
   g.putImageData(im, 0, 0);
-  // 先整數倍放大，之後旋轉縮放時色塊邊緣才會清楚。
-  const big = document.createElement('canvas');
-  big.width = big.height = GRID * 4;
-  const b = big.getContext('2d');
-  b.imageSmoothingEnabled = false;
-  b.drawImage(cv, 0, 0, big.width, big.height);
-  return big;
+  return cv;
 }

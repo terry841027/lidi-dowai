@@ -46,7 +46,6 @@ const pixel = {
   period: 2600,
   rim: 30,
   northRim: 28,
-  smooth: false,
   // 陸地、建築、道路、幹道、水域、綠地
   map: ['#0f4f3e', '#0b3f35', '#4fbf74', '#b4ea78', '#1f6f96', '#17633f'],
   text: { ink: '#fff', edge: '#06281f', gap: 32 },
@@ -200,7 +199,6 @@ const ninja = {
   period: 4200,
   rim: 40,
   northRim: 22,
-  smooth: true,
   map: ['#f4ead3', '#e2d3b3', '#978c7d', '#6a6056', '#b3c7cb', '#d3d8b2'],
   text: { ink: INK, edge: '#f7efdc', gap: 27 },
 
