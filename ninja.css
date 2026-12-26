@@ -5,45 +5,45 @@ body { color: var(--ink); background: var(--paper); }
 main { background: radial-gradient(120% 70% at 50% 34%, #fbf4e3, var(--paper) 60%, #e9dbbb); border-block: 4px solid #c9442f; }
 
 /* 標題用毛筆原圖，文字仍保留給螢幕報讀 */
-h1.gold { width: 3.72em; aspect-ratio: 350 / 102; line-height: 1; background: url(assets/ninja/title.webp?v=5ea682d4) center / contain no-repeat; }
+h1.gold { width: 3.72em; aspect-ratio: 350 / 102; line-height: 1; background: url(assets/ninja/title.webp?v=07d4a830) center / contain no-repeat; }
 h1.gold span { opacity: 0; }
 .panel .gold { font-family: "Brush Sub", "Kaiti TC", "BiauKai", "DFKai-SB", serif; -webkit-text-stroke: .035em currentColor; }
-.panel .gold::before { content: ""; position: absolute; z-index: -1; inset: 48% -7% -8%; background: url(assets/ninja/stroke.webp?v=5ea682d4) center / 100% 100% no-repeat; }
+.panel .gold::before { content: ""; position: absolute; z-index: -1; inset: 48% -7% -8%; background: url(assets/ninja/stroke.webp?v=07d4a830) center / 100% 100% no-repeat; }
 
-#status::before { width: 30px; height: 30px; background-image: url(assets/ninja/stamp.webp?v=5ea682d4); filter: grayscale(1); opacity: .55; }
+#status::before { width: 30px; height: 30px; background-image: url(assets/ninja/stamp.webp?v=07d4a830); filter: grayscale(1); opacity: .55; }
 [data-link=on] #status::before { filter: none; opacity: 1; }
 
 /* 封印陣原圖 921×955，圓心在 (460, 476) */
 .device { width: min(100% + 32px, 62dvh, 620px); min-width: min(100% + 32px, 320px); aspect-ratio: 921 / 955; margin: 0 auto; left: 50%; transform: translateX(-50%); margin-inline: 0; }
-.case { background-image: url(assets/ninja/seal.webp?v=5ea682d4); }
+.case { background-image: url(assets/ninja/seal.webp?v=07d4a830); }
 .screen { width: 71%; left: 14.45%; top: calc(476 / 955 * 100% - .71 * 921 / 955 * 50%); background: radial-gradient(circle, rgba(255, 251, 240, .9), rgba(255, 251, 240, .3)); }
 .panel { background: radial-gradient(circle, rgba(251, 244, 227, .93) 55%, rgba(251, 244, 227, .6)); padding: 6% 7%; gap: 12px; }
 #knob { display: none; }
 
-button, .lcd { color: var(--ink); background: none; border: 10px solid transparent; border-image: url(assets/ninja/box.webp?v=5ea682d4) 30 / 10px stretch; padding: 0 8px; }
+button, .lcd { color: var(--ink); background: none; border: 10px solid transparent; border-image: url(assets/ninja/box.webp?v=07d4a830) 30 / 10px stretch; padding: 0 8px; }
 button:focus-visible { outline: 3px solid var(--red); outline-offset: 1px; }
-.gilt { border-image: url(assets/ninja/gold.webp?v=5ea682d4) 34 fill / 12px stretch; padding: 2px 10px; }
-.panel input { color: var(--ink); background: rgba(255, 255, 255, .55); border: 10px solid transparent; border-image: url(assets/ninja/box.webp?v=5ea682d4) 30 / 10px stretch; background-clip: padding-box; }
+.gilt { border-image: url(assets/ninja/gold.webp?v=07d4a830) 34 fill / 12px stretch; padding: 2px 10px; }
+.panel input { color: var(--ink); background: rgba(255, 255, 255, .55); border: 10px solid transparent; border-image: url(assets/ninja/box.webp?v=07d4a830) 30 / 10px stretch; background-clip: padding-box; }
 .panel input:focus { outline: 3px solid var(--red); }
 .panel input::placeholder { color: #6f645a; opacity: 1; }
 
 .range button { padding: 0; }
-output.lcd { padding: 0; border-width: 24px; min-height: 48px; border-image: url(assets/ninja/gauge.webp?v=5ea682d4) 73 / 24px stretch; height: 48px; line-height: 0; }
+output.lcd { padding: 0; border-width: 24px; min-height: 48px; border-image: url(assets/ninja/gauge.webp?v=07d4a830) 73 / 24px stretch; height: 48px; line-height: 0; }
 #auto { border: 0; border-radius: 24px; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
 #auto[aria-pressed=true] { color: #fff; background: radial-gradient(circle at 60% 90%, #3d1f8f, #120c22 70%); box-shadow: inset 0 0 0 2px #1a1016, inset 0 0 0 4px #d8583f, 0 0 12px rgba(200, 50, 31, .45); }
 
-[role=switch], #crew button { border-image-source: url(assets/ninja/plank.webp?v=5ea682d4); border-image-slice: 28; }
+[role=switch], #crew button { border-image-source: url(assets/ninja/plank.webp?v=07d4a830); border-image-slice: 28; }
 [role=switch] { min-height: 56px; padding: 0 4px; }
 [role=switch] i { border-radius: 12px; background: #a59a89; box-shadow: inset 0 0 0 2px var(--ink); }
 [role=switch] i::after { border-radius: 50%; background: #f7efdc; box-shadow: inset 0 0 0 3px var(--ink); transition: transform .12s; }
 [aria-checked=true] i { background: var(--ink); }
 [aria-checked=true] i::after { background: #d9412c; box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px #f7efdc; }
 
-.team::before { width: 36px; height: 36px; background-image: url(assets/ninja/kunai.webp?v=5ea682d4); }
+.team::before { width: 36px; height: 36px; background-image: url(assets/ninja/kunai.webp?v=07d4a830); }
 #crew button { min-height: 70px; padding: 0 6px; }
 #crew svg { fill: var(--red); }
 #crew button[aria-pressed=true] { background: linear-gradient(90deg, rgba(200, 50, 31, .34), rgba(200, 50, 31, .08)); background-clip: padding-box; }
-#invite { font-family: "Brush Sub", "Kaiti TC", "BiauKai", serif; font-size: clamp(23px, 6.6vw, 30px); -webkit-text-stroke: .035em currentColor; border: 0; border-image: none; min-height: 0; aspect-ratio: 862 / 208; margin-inline: -6px; background: url(assets/ninja/scroll.webp?v=5ea682d4) center / 100% 100% no-repeat; }
+#invite { font-family: "Brush Sub", "Kaiti TC", "BiauKai", serif; font-size: clamp(23px, 6.6vw, 30px); -webkit-text-stroke: .035em currentColor; border: 0; border-image: none; min-height: 0; aspect-ratio: 862 / 208; margin-inline: -6px; background: url(assets/ninja/scroll.webp?v=07d4a830) center / 100% 100% no-repeat; }
 #fresh { border: 0; border-image: none; }
 
 #toast { color: #f7efdc; background: var(--ink); }
@@ -51,7 +51,7 @@ output.lcd { padding: 0; border-width: 24px; min-height: 48px; border-image: url
 #skins button { border-width: 8px; border-image-width: 8px; }
 #skins [aria-pressed=true] { color: #fff; background: var(--red); background-clip: padding-box; }
 
-@media (max-width: 359px) { .panel { padding: 4% 5%; gap: 6px; } .pair button { padding: 0 4px; } .switches { gap: 4px; } [role=switch] { padding: 0; } output.lcd { border-width: 10px; border-image: url(assets/ninja/box.webp?v=5ea682d4) 30 / 10px stretch; } }
+@media (max-width: 359px) { .panel { padding: 4% 5%; gap: 6px; } .pair button { padding: 0 4px; } .switches { gap: 4px; } [role=switch] { padding: 0; } output.lcd { border-width: 10px; border-image: url(assets/ninja/box.webp?v=07d4a830) 30 / 10px stretch; } }
 @media (min-width: 860px) { [data-stage=live] .device { width: 100%; } }
 #flash { background: rgba(60, 20, 140, .25); box-shadow: inset 0 0 0 12px #17120f, inset 0 0 110px #5b2bd0; }
 .aligned #lock { color: var(--red); }
