@@ -21,6 +21,7 @@
 - `js/geo.js`：定位、指南針、方位計算
 - `js/radar.js`：雷達與道路繪製
 - `js/skins.js`：像素、忍者兩種風格的雷達畫法
+- `js/alert.js`：對準與被鎖定時的震動、提示音
 - `js/blocks.js`：把地圖圖磚簡化成純色塊
 - `js/skin.js`、`pixel.css`、`ninja.css`：風格切換與樣式
 

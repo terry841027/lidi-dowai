@@ -1,6 +1,7 @@
-import { Room, newSecret, validSecret, cleanName, MAX_MEMBERS, STALE_MS } from './room.js?v=d3dc8772';
-import { Compass, Locator, vector, formatDistance, sideOf, compassOf } from './geo.js?v=d3dc8772';
-import { Radar } from './radar.js?v=d3dc8772';
+import { Room, newSecret, validSecret, cleanName, MAX_MEMBERS, STALE_MS } from './room.js?v=5ea682d4';
+import { Compass, Locator, vector, formatDistance, sideOf, compassOf } from './geo.js?v=5ea682d4';
+import { sound, alertAligned, alertHunted } from './alert.js?v=5ea682d4';
+import { Radar } from './radar.js?v=5ea682d4';
 
 const $ = (id) => document.getElementById(id);
 const body = document.body;
@@ -49,7 +50,7 @@ $('skins').addEventListener('click', (e) => {
 });
 // 先把另一套圖抓好，切換時才不會等。
 window.addEventListener('load', () => {
-  for (const n of NINJA_ART) new Image().src = `assets/ninja/${n}.webp?v=d3dc8772`;
+  for (const n of NINJA_ART) new Image().src = `assets/ninja/${n}.webp?v=5ea682d4`;
   document.fonts.load('800 16px "Brush Sub"', '北').catch(() => {});
 });
 
@@ -72,9 +73,10 @@ $('gate').addEventListener('submit', async (e) => {
   }
   store.set(name);
   $('name').blur();
+  sound.unlock();
   secret ??= newSecret();
   history.replaceState(null, '', `#k=${secret}`);
-  room = new Room(name, { onChange: render, onFull });
+  room = new Room(name, { onChange: render, onFull, onHunted });
   body.dataset.stage = 'live';
   $('knob').disabled = false;
   render();
@@ -106,6 +108,7 @@ function activate() {
 }
 
 function deactivate() {
+  setAligned(null);
   locator.stop();
   compass.stop();
   wake?.release().catch(() => {});
@@ -156,6 +159,45 @@ function onFull() {
   render();
 }
 
+// ── 對準與被鎖定 ──
+const AIM_IN = 10, AIM_OUT = 18; // 進入與離開的角度不同，手抖時才不會反覆觸發
+const AIM_HOLD = 300; // 要停留一下才算，快速掃過不算
+const AIM_MIN = 20; // 太近時 GPS 誤差比距離還大，方向不可信
+let aimSince = 0;
+
+function setAligned(id) {
+  aimSince = 0;
+  if (radar.aligned === !!id) return;
+  radar.aligned = !!id;
+  body.classList.toggle('aligned', !!id);
+  room?.setAim(id);
+  if (id) alertAligned();
+}
+
+function checkAim() {
+  const p = radar.target && radar.peers.find((x) => x.id === radar.target);
+  if (!p?.pos || !radar.me || !hasHeading() || Date.now() - p.seen > STALE_MS) return setAligned(null);
+  const v = vector(radar.me, p.pos);
+  const off = Math.abs(((v.bearing - radar.heading + 540) % 360) - 180);
+  if (v.dist < Math.max(AIM_MIN, (radar.me.acc + p.pos.acc) / 2) || off > (radar.aligned ? AIM_OUT : AIM_IN)) return setAligned(null);
+  if (radar.aligned) return;
+  aimSince ||= performance.now();
+  if (performance.now() - aimSince >= AIM_HOLD) { setAligned(p.id); render(); }
+}
+
+const huntedAt = new Map();
+function onHunted(p) {
+  if (!sharing || Date.now() - (huntedAt.get(p.id) ?? 0) < 8000) return; // 同一人不連續打擾
+  huntedAt.set(p.id, Date.now());
+  toast(`${p.name} 鎖定了你`);
+  const f = $('flash');
+  f.classList.remove('go');
+  void f.offsetWidth; // 讓動畫能重新播放
+  f.classList.add('go');
+  alertHunted();
+}
+$('flash').addEventListener('animationend', () => $('flash').classList.remove('go'));
+
 $('yes').addEventListener('click', startSharing);
 $('no').addEventListener('click', () => stopSharing());
 $('share').addEventListener('click', () => (sharing ? stopSharing() : startSharing()));
@@ -186,6 +228,7 @@ $('roads').addEventListener('click', () => {
   if (!radar.roads) radar.clearMap();
   render();
 });
+$('sound').addEventListener('click', () => { sound.set(!sound.on); render(); });
 let mapWarned = 0;
 radar.onMapError = () => {
   if (Date.now() - mapWarned < 30000) return;
@@ -221,6 +264,7 @@ function show(view, title, detail) {
 }
 
 function toggleTarget(id) {
+  setAligned(null);
   radar.target = radar.target === id ? null : id;
   render();
 }
@@ -267,6 +311,7 @@ function render() {
   body.dataset.link = room.online ? 'on' : 'off';
   $('share').setAttribute('aria-checked', sharing);
   $('share').disabled = full;
+  $('sound').setAttribute('aria-checked', sound.on);
   $('roads').setAttribute('aria-checked', radar.roads);
   $('auto').setAttribute('aria-pressed', radar.auto);
   $('attr').hidden = !radar.roads;
@@ -289,7 +334,7 @@ function render() {
   const t = radar.target && room.peers.get(radar.target);
   const d = t && describe(t);
   $('lock').hidden = !d?.where;
-  if (d?.where) text($('lock'), `鎖定 ${t.name}：${d.where}`);
+  if (d?.where) text($('lock'), radar.aligned ? `對準了！${t.name} 就在正前方` : `鎖定 ${t.name}：${d.where}`);
 }
 
 pickSkin(document.documentElement.dataset.skin);
@@ -301,5 +346,6 @@ setInterval(() => {
 }, 250);
 (function steer() {
   radar.goal = compass.heading ?? course ?? 0;
+  checkAim();
   requestAnimationFrame(steer);
 })();

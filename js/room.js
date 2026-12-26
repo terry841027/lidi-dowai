@@ -1,6 +1,6 @@
 // 結界（房間）：金鑰只存在網址 # 後面，瀏覽器不會把它送給任何伺服器。
 // 中繼站只看得到由金鑰推導出的主題名稱和 AES-GCM 密文。
-import { Relay } from './mqtt.js?v=d3dc8772';
+import { Relay } from './mqtt.js?v=5ea682d4';
 
 const RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 
@@ -37,10 +37,12 @@ export const cleanName = (s) =>
 const num = (x, lo, hi) => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi;
 
 export class Room {
-  constructor(name, { onChange, onFull }) {
+  constructor(name, { onChange, onFull, onHunted }) {
     this.name = name;
     this.onChange = onChange;
     this.onFull = onFull;
+    this.onHunted = onHunted;
+    this.aim = null; // 我正對準的成員
     this.id = newSecret();
     this.joined = Date.now();
     this.peers = new Map();
@@ -74,6 +76,12 @@ export class Room {
     this.send(changed);
   }
 
+  setAim(id) {
+    if (this.aim === id) return;
+    this.aim = id;
+    this.send(true);
+  }
+
   async seal(msg) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.key, te.encode(JSON.stringify(msg))));
@@ -91,6 +99,7 @@ export class Room {
     const t = this.lastT = Math.max(now, this.lastT + 2);
     const msg = { i: this.id, n: this.name, j: this.joined, t };
     if (this.pos) msg.p = [+this.pos.lat.toFixed(6), +this.pos.lng.toFixed(6), Math.round(this.pos.acc)];
+    if (this.pos && this.aim) msg.a = this.aim;
     // 離開訊息先加密備好：關頁面的瞬間來不及做非同步加密。
     const [body, bye] = await Promise.all([this.seal(msg), this.seal({ i: this.id, t: t + 1, bye: 1 })]);
     if (gen !== this.gen) return;
@@ -117,9 +126,13 @@ export class Room {
     if (typeof m.n !== 'string' || !num(m.j, 0, now + CLOCK_SLACK_MS)) return;
     const p = Array.isArray(m.p) && num(m.p[0], -90, 90) && num(m.p[1], -180, 180) && num(m.p[2], 0, 1e7)
       ? { lat: m.p[0], lng: m.p[1], acc: m.p[2] } : null;
-    const isNew = !this.peers.has(m.i);
-    this.peers.set(m.i, { id: m.i, name: cleanName(m.n) || '無名者', joined: m.j, pos: p, seen: now });
+    const before = this.peers.get(m.i);
+    const isNew = !before;
+    const aiming = !!p && m.a === this.id;
+    const peer = { id: m.i, name: cleanName(m.n) || '無名者', joined: m.j, pos: p, seen: now, aiming };
+    this.peers.set(m.i, peer);
     this.enforceLimit();
+    if (aiming && !before?.aiming && this.peers.has(m.i)) this.onHunted(peer);
     if (isNew) this.send(true); // 讓新來的人馬上看到我
     this.onChange();
   }
@@ -144,6 +157,7 @@ export class Room {
   disconnect() {
     this.gen++;
     this.pos = null;
+    this.aim = null;
     clearInterval(this.timer);
     if (this.bye) this.relays.forEach((r) => r.publish(this.bye));
     this.relays.forEach((r) => r.close());

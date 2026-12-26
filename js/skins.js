@@ -44,6 +44,7 @@ function sprite(g, name, angle = 0) {
 const pixel = {
   unit: '每格',
   period: 2600,
+  flare: '255,240,110',
   rim: 30,
   northRim: 28,
   // 陸地、建築、道路、幹道、水域、綠地
@@ -197,6 +198,7 @@ const WAVES = 3;
 const ninja = {
   unit: '每圈',
   period: 4200,
+  flare: '214,48,28',
   rim: 40,
   northRim: 22,
   map: ['#f4ead3', '#e2d3b3', '#978c7d', '#6a6056', '#b3c7cb', '#d3d8b2'],

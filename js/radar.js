@@ -1,12 +1,15 @@
-import { vector } from './geo.js?v=d3dc8772';
-import { STALE_MS } from './room.js?v=d3dc8772';
-import { SKINS } from './skins.js?v=d3dc8772';
-import { toBlocks, paint } from './blocks.js?v=d3dc8772';
+import { vector } from './geo.js?v=5ea682d4';
+import { STALE_MS } from './room.js?v=5ea682d4';
+import { SKINS } from './skins.js?v=5ea682d4';
+import { toBlocks, paint } from './blocks.js?v=5ea682d4';
 
 const CELLS = 5; // 從圓心到邊緣的格數
 const STEPS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 500000, 4000000];
 const TILE = 'https://tile.openstreetmap.org';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+/** 每秒閃兩下（低於引發光敏不適的每秒三下）。 */
+const pulse = (now) => 0.5 + 0.5 * Math.cos(now / 500 * Math.PI * 2);
 
 const turn = (from, to) => ((to - from + 540) % 360) - 180;
 
@@ -21,6 +24,7 @@ export class Radar {
     this.me = null;
     this.peers = [];
     this.target = null;
+    this.aligned = false;
     this.heading = 0;
     this.goal = 0;
     this.shown = new Map();
@@ -89,8 +93,18 @@ export class Radar {
     if (this.me) {
       this.dots(g, R, phase, still ? 0 : now);
       this.skin.me(g);
+      if (this.aligned) this.flare(g, R, still ? 1 : pulse(now));
     }
     g.restore();
+  }
+
+  /** 對準目標時，雷達邊緣亮起。 */
+  flare(g, R, k) {
+    const glow = g.createRadialGradient(0, 0, R * 0.74, 0, 0, R);
+    glow.addColorStop(0, `rgba(${this.skin.flare},0)`);
+    glow.addColorStop(1, `rgba(${this.skin.flare},${0.25 + 0.55 * k})`);
+    g.fillStyle = glow;
+    g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill();
   }
 
   north(g, R) {
@@ -120,10 +134,17 @@ export class Radar {
       const rr = Math.min(far, edge) * R;
       const x = Math.sin(ang) * rr, y = -Math.cos(ang) * rr;
       const stale = Date.now() - p.seen > STALE_MS;
-      const glow = phase === null ? 0.4 : this.skin.glow(phase, ang, rr / R);
+      const hot = (this.aligned && p.id === this.target) || p.aiming;
+      const beat = hot ? (now ? pulse(now) : 1) : 0;
+      const glow = Math.max(beat, phase === null ? 0.4 : this.skin.glow(phase, ang, rr / R));
       g.save();
       g.globalAlpha = stale ? 0.45 : 1;
       g.translate(x, y);
+      if (hot) {
+        g.fillStyle = `rgba(${this.skin.flare},${0.15 + 0.5 * beat})`;
+        g.beginPath(); g.arc(0, 0, 24 + 10 * beat, 0, 7); g.fill();
+        g.scale(1 + 0.3 * beat, 1 + 0.3 * beat);
+      }
       if (far > edge) this.skin.far(g, ang, glow, now, s.seed);
       else this.skin.friend(g, glow, now, s.seed);
       if (p.id === this.target) this.skin.reticle(g, now);
